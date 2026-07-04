@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOVEREIGN STUDIO — Local AI Content Engine</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    '#0a0c10',
+          panel:  '#12151c',
+          panel2: '#161a23',
+          line:   '#222936',
+          accent: '#ff3366',
+          accent2:'#00c2ff',
+          gold:   '#c9a227',
+        },
+        fontFamily: { mono: ['ui-monospace','SFMono-Regular','Menlo','monospace'] }
+      }
+    }
+  }
+</script>
+<style>
+  html,body{background:#0a0c10;}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-track{background:#0a0c10}
+  ::-webkit-scrollbar-thumb{background:#2a3140;border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:#3a4354}
+  .dropzone.drag{border-color:#ff3366;background:rgba(255,51,102,.06)}
+  .glow{box-shadow:0 0 0 1px rgba(255,51,102,.4),0 0 24px rgba(255,51,102,.18)}
+  .grid-bg{background-image:linear-gradient(#11141b 1px,transparent 1px),linear-gradient(90deg,#11141b 1px,transparent 1px);background-size:26px 26px}
+  .btn-gen:enabled:hover{filter:brightness(1.08)}
+  @keyframes pulse2{0%,100%{opacity:.4}50%{opacity:1}}
+  .live{animation:pulse2 1.4s infinite}
+  .scan{background:linear-gradient(90deg,transparent,rgba(0,194,255,.5),transparent);height:2px}
+</style>
+</head>
+<body class="text-slate-200 font-sans selection:bg-accent/40">
+
+<!-- ===================== TOP BAR ===================== -->
+<header class="border-b border-line bg-panel/80 backdrop-blur sticky top-0 z-30">
+  <div class="px-5 py-3 flex items-center gap-4">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rotate-45 bg-gradient-to-br from-accent to-accent2 rounded-[6px]"></div>
+      <div>
+        <h1 class="text-[15px] font-bold tracking-[.18em] leading-none">SOVEREIGN STUDIO</h1>
+        <p class="text-[10px] text-slate-500 tracking-widest mt-1">LOCAL-FIRST · ZERO CLOUD · INFINITE OUTPUT</p>
+      </div>
+    </div>
+    <div class="ml-auto flex items-center gap-4 text-[11px] text-slate-400">
+      <span class="flex items-center gap-1.5"><span id="ffstatus" class="w-2 h-2 rounded-full bg-slate-600"></span>ENGINE</span>
+      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>OFFLINE / 0¥ API</span>
+      <!-- language toggle -->
+      <div class="flex items-center rounded-md overflow-hidden border border-line font-mono text-[11px]">
+        <button data-lang="ja" class="langbtn px-2.5 py-1 transition">JA</button>
+        <button data-lang="en" class="langbtn px-2.5 py-1 transition">EN</button>
+      </div>
+      <span class="px-2 py-1 rounded bg-panel2 border border-line font-mono">v1.0</span>
+    </div>
+  </div>
+</header>
+
+<main class="grid grid-cols-12 gap-0 h-[calc(100vh-58px)]">
+
+  <!-- ===================== LEFT: MEDIA POOL ===================== -->
+  <section class="col-span-3 border-r border-line bg-panel flex flex-col min-h-0">
+    <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+      <h2 class="text-[12px] font-semibold tracking-widest text-slate-400">MEDIA POOL</h2>
+      <span id="poolCount" class="text-[11px] text-slate-500 font-mono">0 clips</span>
+    </div>
+
+    <div class="p-4">
+      <label id="dropzone" class="dropzone block border-2 border-dashed border-line rounded-xl
+             p-6 text-center cursor-pointer transition hover:border-slate-600">
+        <input id="fileInput" type="file" accept="video/*" multiple class="hidden" />
+        <svg class="mx-auto mb-2 w-8 h-8 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0L8.25 13.5M12 9.75l3.75 3.75M3 17.25V18A2.25 2.25 0 005.25 20.25h13.5A2.25 2.25 0 0021 18v-.75"/></svg>
+        <p class="text-[13px] font-medium text-slate-300" data-i18n="drop_title">ドラッグ＆ドロップ</p>
+        <p class="text-[11px] text-slate-500 mt-1" data-i18n="drop_sub">複数のMP4動画をここへ / クリックで選択</p>
+      </label>
+    </div>
+
+    <div id="clipList" class="flex-1 overflow-y-auto px-4 pb-4 space-y-2 min-h-0"></div>
+
+    <div class="px-4 py-3 border-t border-line text-[11px] text-slate-500 flex justify-between">
+      <span>TOTAL</span><span id="totalDur" class="font-mono text-slate-300">00:00</span>
+    </div>
+  </section>
+
+  <!-- ===================== CENTER: CONTROL ===================== -->
+  <section class="col-span-5 bg-ink grid-bg flex flex-col min-h-0 overflow-y-auto">
+    <div class="px-6 py-4 border-b border-line">
+      <h2 class="text-[12px] font-semibold tracking-widest text-slate-400" data-i18n="director_prompt">DIRECTOR PROMPT</h2>
+    </div>
+
+    <div class="p-6 space-y-6">
+      <!-- prompt -->
+      <div>
+        <textarea id="prompt" rows="4" data-i18n-ph="prompt_ph"
+          class="w-full bg-panel border border-line rounded-xl p-4 text-[14px] leading-relaxed
+                 focus:outline-none focus:border-accent/60 focus:glow resize-none placeholder:text-slate-600"
+          placeholder="例：面白い動画で7分〜10分にまとめて、ショート動画15秒、投稿用の画像2枚と文章を考えてくれ"></textarea>
+        <div class="flex flex-wrap gap-2 mt-3" id="presets"></div>
+      </div>
+
+      <!-- target slider -->
+      <div class="bg-panel border border-line rounded-xl p-4">
+        <div class="flex justify-between items-baseline mb-3">
+          <label class="text-[12px] font-semibold tracking-wide text-slate-300" data-i18n="target_len">本編 目標尺</label>
+          <span class="font-mono text-accent2 text-[15px]" id="minLabel">8 min</span>
+        </div>
+        <input id="minSlider" type="range" min="1" max="30" value="8" step="1"
+               class="w-full accent-accent" />
+        <div class="flex justify-between text-[10px] text-slate-600 mt-1 font-mono">
+          <span>1m</span><span>15m</span><span>30m</span>
+        </div>
+      </div>
+
+      <!-- toggles -->
+      <div class="grid grid-cols-2 gap-3">
+        <label class="bg-panel border border-line rounded-xl p-4 flex items-center gap-3 cursor-pointer">
+          <input id="makeShort" type="checkbox" checked class="w-4 h-4 accent-accent">
+          <div>
+            <p class="text-[13px] font-medium" data-i18n="opt_short">ショート動画</p>
+            <p class="text-[10px] text-slate-500" data-i18n="opt_short_sub">縦型 9:16 ハイライト</p>
+          </div>
+        </label>
+        <label class="bg-panel border border-line rounded-xl p-4 flex items-center gap-3 cursor-pointer">
+          <input id="makeImages" type="checkbox" checked class="w-4 h-4 accent-accent">
+          <div>
+            <p class="text-[13px] font-medium" data-i18n="opt_img">投稿画像</p>
+            <p class="text-[10px] text-slate-500" data-i18n="opt_img_sub">テロップ自動合成</p>
+          </div>
+        </label>
+        <label class="bg-panel border border-line rounded-xl p-4 flex items-center gap-3 cursor-pointer">
+          <input id="makeSubs" type="checkbox" class="w-4 h-4 accent-accent">
+          <div>
+            <p class="text-[13px] font-medium" data-i18n="opt_subs">字幕 (Whisper)</p>
+            <p class="text-[10px] text-slate-500" data-i18n="opt_subs_sub">焼き込み＋.srt</p>
+          </div>
+        </label>
+        <div class="bg-panel border border-line rounded-xl p-4 flex items-center gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-medium" data-i18n="opt_comp">圧縮</p>
+            <p class="text-[10px] text-slate-500" data-i18n="opt_comp_sub">H.264 品質/容量</p>
+          </div>
+          <select id="crfSel" class="bg-panel2 border border-line rounded-md text-[11px] px-2 py-1.5 focus:outline-none focus:border-accent/60">
+            <option value="20" data-i18n="comp_high">画質優先</option>
+            <option value="23" selected data-i18n="comp_bal">バランス</option>
+            <option value="28" data-i18n="comp_small">容量最小</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- GENERATE -->
+      <button id="genBtn" disabled
+        class="btn-gen w-full py-4 rounded-xl font-bold tracking-widest text-[15px]
+               bg-gradient-to-r from-accent to-accent2 text-white
+               disabled:opacity-30 disabled:cursor-not-allowed transition">
+        ⚡ ONE-CLICK GENERATE
+      </button>
+
+      <!-- progress -->
+      <div id="progressBox" class="hidden bg-panel border border-line rounded-xl p-4">
+        <div class="flex justify-between items-center mb-2">
+          <span id="stageLabel" class="text-[12px] font-semibold text-accent2 tracking-wide live">処理中…</span>
+          <span id="pctLabel" class="font-mono text-[13px] text-slate-300">0%</span>
+        </div>
+        <div class="h-2.5 bg-ink rounded-full overflow-hidden border border-line">
+          <div id="bar" class="h-full bg-gradient-to-r from-accent to-accent2 transition-all duration-500" style="width:0%"></div>
+        </div>
+        <div class="scan mt-3 rounded-full"></div>
+        <div id="logBox" class="mt-3 max-h-36 overflow-y-auto text-[11px] font-mono text-slate-500 space-y-0.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RIGHT: OUTPUT ===================== -->
+  <section class="col-span-4 border-l border-line bg-panel flex flex-col min-h-0">
+    <div class="px-5 py-3 border-b border-line flex items-center justify-between">
+      <h2 class="text-[12px] font-semibold tracking-widest text-slate-400" data-i18n="output_deliverables">OUTPUT DELIVERABLES</h2>
+      <span id="outBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-panel2 border border-line text-slate-500" data-i18n="idle">待機中</span>
+    </div>
+
+    <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center px-8 text-slate-600">
+      <div class="w-14 h-14 rotate-45 border-2 border-line rounded-lg mb-4"></div>
+      <p class="text-[13px]" data-i18n="empty_title">生成された成果物がここに表示されます</p>
+      <p class="text-[11px] mt-1" data-i18n="empty_sub">本編動画・ショート・投稿画像2枚・SNS文章</p>
+    </div>
+
+    <div id="outputs" class="hidden flex-1 overflow-y-auto p-5 space-y-6"></div>
+  </section>
+</main>
+
+<script>
+const $ = (s)=>document.querySelector(s);
+const api = (p)=>p; // same origin
+let SESSION = null, POLL = null;
+
+// ---------- i18n ----------
+const I18N = {
+  ja: {
+    drop_title:"ドラッグ＆ドロップ", drop_sub:"複数のMP4動画をここへ / クリックで選択",
+    director_prompt:"ディレクター指示", target_len:"本編 目標尺",
+    opt_short:"ショート動画", opt_short_sub:"縦型 9:16 ハイライト",
+    opt_img:"投稿画像", opt_img_sub:"テロップ自動合成",
+    opt_subs:"字幕 (Whisper)", opt_subs_sub:"焼き込み＋.srt",
+    opt_comp:"圧縮", opt_comp_sub:"H.264 品質/容量",
+    comp_high:"画質優先", comp_bal:"バランス", comp_small:"容量最小",
+    srt:"字幕(.srt)", transcript:"▸ 文字起こし全文",
+    output_deliverables:"成果物", idle:"待機中",
+    empty_title:"生成された成果物がここに表示されます",
+    empty_sub:"本編動画・ショート・投稿画像2枚・SNS文章",
+    prompt_ph:"例：面白い動画で7分〜10分にまとめて、ショート動画15秒、投稿用の画像2枚と文章を考えてくれ",
+    uploading:"アップロード中…", generating:"生成中…", done:"✓ 完成", failed:"失敗", error_stage:"エラー",
+    sec_main:"本編動画", sec_short:"ショート動画", sec_images:"投稿用画像", sec_social:"SNS 投稿文",
+    images_count:(n)=>n+" 枚", copyable:"copy可", save:"⬇ 保存",
+    short_cap:"SHORT用キャプション", copy_btn:"📋 本文＋タグをコピー", copied:"✓ コピーしました",
+    edit_plan:"▸ 編集構成台本 (AI Brain JSON)",
+    clips:(n)=>n+" clips",
+    err_upload:"アップロードに失敗しました: ", err_gen:"生成開始に失敗: ",
+    presets:[
+      "面白い動画で7〜10分にまとめて、ショート15秒、投稿画像2枚と文章を作って",
+      "感動的に5分でまとめて、縦型ショート、サムネ画像3枚",
+      "解説動画として10分にまとめて、保存される投稿画像2枚と文章",
+      "おしゃれに3分、プレミアム感のあるサムネ2枚"
+    ]
+  },
+  en: {
+    drop_title:"Drag & Drop", drop_sub:"Drop multiple MP4s here / click to browse",
+    director_prompt:"DIRECTOR PROMPT", target_len:"Target length",
+    opt_short:"Short video", opt_short_sub:"Vertical 9:16 highlight",
+    opt_img:"Post images", opt_img_sub:"Auto caption overlay",
+    opt_subs:"Subtitles (Whisper)", opt_subs_sub:"Burn-in + .srt",
+    opt_comp:"Compression", opt_comp_sub:"H.264 quality/size",
+    comp_high:"High quality", comp_bal:"Balanced", comp_small:"Smallest",
+    srt:"Subtitles (.srt)", transcript:"▸ Full transcript",
+    output_deliverables:"OUTPUT DELIVERABLES", idle:"Idle",
+    empty_title:"Your generated deliverables will appear here",
+    empty_sub:"Main video · Short · Post images · Social copy",
+    prompt_ph:"e.g. Cut a funny 7–10 min video, a 15-sec short, plus 2 post images and a caption",
+    uploading:"Uploading…", generating:"Generating…", done:"✓ Done", failed:"Failed", error_stage:"Error",
+    sec_main:"Main video", sec_short:"Short video", sec_images:"Post images", sec_social:"Social caption",
+    images_count:(n)=>n+" imgs", copyable:"copyable", save:"⬇ Save",
+    short_cap:"SHORT caption", copy_btn:"📋 Copy caption + tags", copied:"✓ Copied",
+    edit_plan:"▸ Edit plan (AI Brain JSON)",
+    clips:(n)=>n+" clips",
+    err_upload:"Upload failed: ", err_gen:"Failed to start generation: ",
+    presets:[
+      "Cut a funny 7–10 min highlight, a 15-sec short, 2 post images and a caption",
+      "Make an emotional 5-min edit, a vertical short and 3 thumbnails",
+      "A 10-min tutorial edit with 2 save-worthy post images and a caption",
+      "A stylish 3-min edit with 2 premium thumbnails"
+    ]
+  }
+};
+let LANG = localStorage.getItem('ss_lang') || ((navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+if(!I18N[LANG]) LANG='ja';
+const T = (k,...a)=>{ const v=I18N[LANG][k]; return typeof v==='function'?v(...a):(v??k); };
+
+function applyLang(){
+  const dict=I18N[LANG];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.getAttribute('data-i18n'); if(dict[k]!=null) el.textContent=dict[k]; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ const k=el.getAttribute('data-i18n-ph'); if(dict[k]!=null) el.placeholder=dict[k]; });
+  document.documentElement.lang=LANG;
+  // toggle button styling
+  document.querySelectorAll('.langbtn').forEach(b=>{
+    const on=b.dataset.lang===LANG;
+    b.className='langbtn px-2.5 py-1 transition '+(on?'bg-accent text-white':'text-slate-400 hover:text-slate-200');
+  });
+  buildPresets();
+  if(SESSION && lastMedia) renderPool(lastMedia);  // poolCount localize
+}
+
+document.querySelectorAll('.langbtn').forEach(b=>{
+  b.addEventListener('click',()=>{ LANG=b.dataset.lang; localStorage.setItem('ss_lang',LANG); applyLang(); });
+});
+
+let lastMedia=null;
+function buildPresets(){
+  const box=$('#presets'); box.innerHTML='';
+  I18N[LANG].presets.forEach(p=>{
+    const b=document.createElement('button');
+    b.className="text-[11px] px-3 py-1.5 rounded-full bg-panel2 border border-line text-slate-400 hover:border-accent/50 hover:text-slate-200 transition";
+    b.textContent = p.length>20?p.slice(0,18)+'…':p; b.title=p;
+    b.onclick=()=>{ $('#prompt').value=p; };
+    box.appendChild(b);
+  });
+}
+
+// ---------- health ----------
+fetch(api('/api/health')).then(r=>r.json()).then(d=>{
+  $('#ffstatus').className = 'w-2 h-2 rounded-full ' + (d.ok?'bg-emerald-400':'bg-red-500');
+}).catch(()=>{});
+
+// ---------- slider ----------
+$('#minSlider').addEventListener('input',e=>{ $('#minLabel').textContent = e.target.value+' min'; });
+
+// ---------- drag & drop ----------
+const dz=$('#dropzone'), fi=$('#fileInput');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
+dz.addEventListener('drop',e=>handleFiles(e.dataTransfer.files));
+fi.addEventListener('change',e=>handleFiles(e.target.files));
+
+function fmt(sec){ if(!sec&&sec!==0) return '--:--'; sec=Math.round(sec); const m=Math.floor(sec/60),s=sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+
+async function handleFiles(files){
+  const arr=[...files].filter(f=>f.type.startsWith('video/')||/\.(mp4|mov|mkv|avi|webm|m4v)$/i.test(f.name));
+  if(!arr.length){ return; }
+  const fd=new FormData();
+  arr.forEach(f=>fd.append('files',f));
+  setUploading(true);
+  try{
+    const r=await fetch(api('/api/upload'),{method:'POST',body:fd});
+    if(!r.ok) throw new Error('upload failed');
+    const d=await r.json();
+    SESSION=d.session_id;
+    lastMedia=d.media;
+    renderPool(d.media);
+  }catch(err){ alert(T('err_upload')+err.message); }
+  finally{ setUploading(false); }
+}
+
+function setUploading(b){
+  dz.querySelector('p').textContent = b?T('uploading'):T('drop_title');
+  dz.style.opacity = b?0.6:1;
+}
+
+function renderPool(media){
+  const list=$('#clipList'); list.innerHTML='';
+  let total=0;
+  media.forEach((m,i)=>{
+    if(m.duration) total+=m.duration;
+    const el=document.createElement('div');
+    el.className="bg-panel2 border border-line rounded-lg p-3 flex items-center gap-3";
+    const ok = !m.error;
+    el.innerHTML=`
+      <div class="w-9 h-9 rounded bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center text-[11px] font-mono text-slate-400 shrink-0">${i+1}</div>
+      <div class="min-w-0 flex-1">
+        <p class="text-[12px] font-medium truncate">${m.name}</p>
+        <p class="text-[10px] text-slate-500 font-mono">${ok?(fmt(m.duration)+' · '+(m.size?m.size.join('×'):'')):'⚠ '+m.error}</p>
+      </div>`;
+    list.appendChild(el);
+  });
+  $('#poolCount').textContent = T('clips', media.length);
+  $('#totalDur').textContent = fmt(total);
+  $('#genBtn').disabled = !(SESSION && media.some(m=>!m.error));
+}
+
+// ---------- generate ----------
+$('#genBtn').addEventListener('click',async()=>{
+  if(!SESSION) return;
+  const fd=new FormData();
+  fd.append('session_id',SESSION);
+  fd.append('prompt',$('#prompt').value||'');
+  fd.append('target_minutes',$('#minSlider').value);
+  fd.append('make_short',$('#makeShort').checked);
+  fd.append('make_images',$('#makeImages').checked);
+  fd.append('make_subs',$('#makeSubs').checked);
+  fd.append('crf',$('#crfSel').value);
+  fd.append('lang',LANG);
+
+  $('#genBtn').disabled=true;
+  $('#progressBox').classList.remove('hidden');
+  $('#logBox').innerHTML='';
+  $('#outputs').classList.add('hidden');
+  $('#emptyState').classList.remove('hidden');
+  $('#stageLabel').classList.add('live');
+  $('#outBadge').textContent=T('generating');
+  $('#outBadge').className="text-[10px] px-2 py-0.5 rounded-full bg-panel2 border border-line text-slate-500";
+
+  try{
+    const r=await fetch(api('/api/generate'),{method:'POST',body:fd});
+    if(!r.ok){ const t=await r.text(); throw new Error(t); }
+    const d=await r.json();
+    poll(d.job_id);
+  }catch(err){
+    alert(T('err_gen')+err.message);
+    $('#genBtn').disabled=false;
+  }
+});
+
+const STAGE_EN={ "待機中":"Idle","結合":"Merging","音声解析":"Audio analysis","AI構成":"AI planning",
+  "本編レンダリング":"Rendering main","ショート":"Short","画像生成":"Image generation",
+  "完了":"Done","エラー":"Error" };
+function tStage(s){ if(!s) return ''; return LANG==='en'?(STAGE_EN[s]||s):s; }
+
+function poll(jobId){
+  clearInterval(POLL);
+  let lastLog=0;
+  POLL=setInterval(async()=>{
+    const r=await fetch(api('/api/jobs/'+jobId));
+    if(!r.ok) return;
+    const j=await r.json();
+    $('#bar').style.width=(j.progress||0)+'%';
+    $('#pctLabel').textContent=(j.progress||0)+'%';
+    $('#stageLabel').textContent=tStage(j.stage)||T('generating');
+    // logs
+    const box=$('#logBox');
+    for(let i=lastLog;i<j.logs.length;i++){
+      const li=document.createElement('div'); li.textContent='› '+j.logs[i].msg; box.appendChild(li);
+    }
+    lastLog=j.logs.length; box.scrollTop=box.scrollHeight;
+
+    if(j.status==='done'){
+      clearInterval(POLL);
+      $('#stageLabel').classList.remove('live');
+      $('#genBtn').disabled=false;
+      renderOutputs(j.result);
+      $('#outBadge').textContent=T('done');
+      $('#outBadge').className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+    } else if(j.status==='error'){
+      clearInterval(POLL);
+      $('#stageLabel').classList.remove('live');
+      $('#stageLabel').textContent=T('error_stage');
+      $('#genBtn').disabled=false;
+      $('#outBadge').textContent=T('failed');
+    }
+  },900);
+}
+
+// ---------- render outputs ----------
+function renderOutputs(res){
+  $('#emptyState').classList.add('hidden');
+  const out=$('#outputs'); out.classList.remove('hidden'); out.innerHTML='';
+
+  // main video
+  if(res.main_video){
+    out.appendChild(sectionTitle(T('sec_main'), fmt(res.main_video.duration)));
+    out.appendChild(videoCard(res.main_video, 'aspect-video'));
+  }
+  // short
+  if(res.short_video){
+    out.appendChild(sectionTitle(T('sec_short'), fmt(res.short_video.duration)));
+    const wrap=document.createElement('div'); wrap.className="flex justify-center";
+    const card=videoCard(res.short_video,'w-[200px] aspect-[9/16]');
+    wrap.appendChild(card); out.appendChild(wrap);
+  }
+  // images
+  if(res.images && res.images.length){
+    out.appendChild(sectionTitle(T('sec_images'), T('images_count', res.images.length)));
+    const grid=document.createElement('div'); grid.className="grid grid-cols-2 gap-3";
+    res.images.forEach((im,i)=>{
+      const c=document.createElement('div');
+      c.className="bg-ink border border-line rounded-lg overflow-hidden group relative";
+      c.innerHTML=`<img src="${im.url}" class="w-full object-cover" loading="lazy">
+        <a href="${im.url}" download class="absolute bottom-2 right-2 text-[10px] px-2 py-1 rounded
+           bg-black/70 border border-line text-slate-200 opacity-0 group-hover:opacity-100 transition">${escapeHtml(T('save'))}</a>`;
+      grid.appendChild(c);
+    });
+    out.appendChild(grid);
+  }
+  // social text
+  if(res.social_text){
+    const st=res.social_text;
+    out.appendChild(sectionTitle(T('sec_social'), T('copyable')));
+    const full = (st.caption||'') + '\n\n' + (st.hashtags||[]).join(' ');
+    const box=document.createElement('div');
+    box.className="bg-ink border border-line rounded-lg p-4 space-y-3";
+    box.innerHTML=`
+      <pre class="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-200 font-sans">${escapeHtml(st.caption||'')}</pre>
+      <div class="flex flex-wrap gap-1.5">${(st.hashtags||[]).map(h=>`<span class="text-[11px] text-accent2">${escapeHtml(h)}</span>`).join('')}</div>
+      <div class="pt-2 border-t border-line">
+        <p class="text-[10px] text-slate-500 mb-1">${escapeHtml(T('short_cap'))}</p>
+        <p class="text-[12px] text-slate-300">${escapeHtml(st.short_caption||'')}</p>
+      </div>
+      <button class="copybtn w-full mt-1 py-2 rounded-lg bg-panel2 border border-line text-[12px] hover:border-accent/50 transition">${escapeHtml(T('copy_btn'))}</button>`;
+    box.querySelector('.copybtn').onclick=(e)=>{
+      navigator.clipboard.writeText(full);
+      e.target.textContent=T('copied'); setTimeout(()=>e.target.textContent=T('copy_btn'),1500);
+    };
+    out.appendChild(box);
+  }
+  // transcript (collapsible)
+  if(res.transcript && res.transcript.length){
+    const det=document.createElement('details');
+    det.className="bg-ink border border-line rounded-lg p-3 text-[11px]";
+    const body=res.transcript.map(t=>`<div><span class="text-slate-600 font-mono">[${fmt(t.start)}]</span> ${escapeHtml(t.text)}</div>`).join('');
+    det.innerHTML=`<summary class="cursor-pointer text-slate-400 select-none">${escapeHtml(T('transcript'))} (${res.transcript.length})</summary>
+      <div class="mt-2 max-h-60 overflow-auto space-y-1 text-slate-300 leading-relaxed">${body}</div>`;
+    out.appendChild(det);
+  }
+  // edit plan (collapsible)
+  if(res.edit_plan){
+    const det=document.createElement('details');
+    det.className="bg-ink border border-line rounded-lg p-3 text-[11px]";
+    det.innerHTML=`<summary class="cursor-pointer text-slate-400 select-none">${escapeHtml(T('edit_plan'))}</summary>
+      <pre class="mt-2 max-h-60 overflow-auto font-mono text-[10px] text-slate-500">${escapeHtml(JSON.stringify(res.edit_plan,null,2))}</pre>`;
+    out.appendChild(det);
+  }
+}
+
+function sectionTitle(t,meta){
+  const d=document.createElement('div');
+  d.className="flex items-baseline justify-between";
+  d.innerHTML=`<h3 class="text-[12px] font-semibold tracking-wide text-slate-300">${t}</h3><span class="text-[10px] text-slate-500 font-mono">${meta||''}</span>`;
+  return d;
+}
+function videoCard(v,cls){
+  const c=document.createElement('div');
+  c.className="bg-ink border border-line rounded-lg overflow-hidden";
+  const sizeStr = (v.size_mb!=null)? ` · ${v.size_mb} MB` : '';
+  const srtLink = v.srt? `<a href="${v.srt.url}" download class="text-[11px] text-slate-400 hover:text-accent2 hover:underline shrink-0 ml-2">${escapeHtml(T('srt'))}</a>` : '';
+  c.innerHTML=`<video src="${v.url}" controls class="${cls} w-full bg-black"></video>
+    <div class="flex items-center justify-between px-3 py-2 gap-2">
+      <span class="text-[11px] text-slate-500 font-mono truncate">${v.name}${sizeStr}</span>
+      <span class="flex items-center shrink-0">${srtLink}<a href="${v.url}" download class="text-[11px] text-accent2 hover:underline ml-2">⬇ DL</a></span>
+    </div>`;
+  return c;
+}
+function escapeHtml(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+// ---------- init ----------
+applyLang();
+</script>
+</body>
+</html>

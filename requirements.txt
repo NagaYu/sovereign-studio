@@ -1,0 +1,26 @@
+# ===== SovereignStudio — Local AI Multimedia Engine =====
+# 完全ローカル駆動。インストールは pip install -r requirements.txt のみ。
+# （imageio-ffmpeg が静的ffmpegバイナリを同梱するため、システムへの ffmpeg 導入は不要）
+
+# --- Web / API ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20      # ファイルアップロード(multipart/form-data)
+pydantic==2.10.4
+
+# --- 動画/音声処理 ---
+moviepy==2.1.2                # 結合・カット・音声抽出・フレーム抽出
+imageio-ffmpeg>=0.5.1         # ffmpeg バイナリ同梱（システム導入不要）
+numpy>=1.25.0                 # 音声エネルギー解析(VAD)
+
+# --- 画像生成 ---
+Pillow>=9.2.0,<11.0          # テロップ自動合成・投稿画像出力（moviepy 2.1.x 互換）
+
+# --- 字幕(ローカル文字起こし) ---
+faster-whisper==1.1.0        # ローカルCPU(int8)で実テキスト化。外部API/継続課金なし
+requests>=2.31.0             # faster-whisper のモデルDLに必要
+# ※ 初回のみモデルを1回ダウンロード（small≈500MB / base≈140MB）。以降はオフライン稼働。
+#   モデルサイズは環境変数 WHISPER_MODEL で変更可（tiny/base/small/medium/large-v3）。
+
+# ===== 任意(拡張): 本番LLM連携 =====
+# 本番LLM連携は Ollama (https://ollama.com) を別途起動して ai_brain を差し替え
