@@ -256,7 +256,8 @@ const I18N = {
     ]
   }
 };
-let LANG = localStorage.getItem('ss_lang') || ((navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+const _qsLang = new URLSearchParams(location.search).get('lang');
+let LANG = _qsLang || localStorage.getItem('ss_lang') || ((navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'en');
 if(!I18N[LANG]) LANG='ja';
 const T = (k,...a)=>{ const v=I18N[LANG][k]; return typeof v==='function'?v(...a):(v??k); };
 

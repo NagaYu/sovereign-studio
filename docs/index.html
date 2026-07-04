@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOVEREIGN STUDIO — Local-First AI Content Engine</title>
+<meta name="description" content="動画サーバー代0円・AI API課金0円・クラウド送信0回。完全ローカル駆動のAI動画編集＆コンテンツ量産スタジオ。" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{background:#0a0c10;}
+  .grid-bg{background-image:linear-gradient(#11141b 1px,transparent 1px),linear-gradient(90deg,#11141b 1px,transparent 1px);background-size:26px 26px}
+  .glow{box-shadow:0 0 40px rgba(255,51,102,.18)}
+</style>
+</head>
+<body class="bg-ink text-slate-200" style="background:#0a0c10;">
+
+<header class="border-b border-[#222936] bg-[#12151c]/80 backdrop-blur sticky top-0 z-30">
+  <div class="max-w-5xl mx-auto px-5 py-3 flex items-center gap-3">
+    <div class="w-7 h-7 rotate-45 bg-gradient-to-br from-[#ff3366] to-[#00c2ff] rounded-[6px]"></div>
+    <span class="text-[14px] font-bold tracking-[.18em]">SOVEREIGN STUDIO</span>
+    <a href="https://github.com/NagaYu/sovereign-studio" class="ml-auto text-[12px] px-3 py-1.5 rounded-md border border-[#222936] hover:border-[#ff3366]/50 transition">GitHub ↗</a>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-5 grid-bg">
+
+  <section class="py-16 text-center">
+    <p class="text-[11px] tracking-[.3em] text-[#00c2ff] mb-4">LOCAL-FIRST · ZERO CLOUD · INFINITE OUTPUT</p>
+    <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mb-6">
+      動画サーバー代 <span class="text-[#ff3366]">0円</span>。<br class="hidden md:block">
+      AI API課金 <span class="text-[#ff3366]">0円</span>。クラウド送信 <span class="text-[#ff3366]">0回</span>。
+    </h1>
+    <p class="text-slate-400 max-w-2xl mx-auto text-[15px] leading-relaxed">
+      複数の動画をドラッグ＆ドロップし、一行の指示を書くだけ。<br>
+      <b class="text-slate-200">本編動画・縦型ショート・SNS投稿画像・投稿文・字幕</b> を
+      完全ローカルで一括量産するAI動画編集スタジオ。
+    </p>
+    <div class="flex justify-center gap-3 mt-8">
+      <a href="https://github.com/NagaYu/sovereign-studio#-起動手順30秒" class="px-5 py-3 rounded-xl font-bold text-[14px] bg-gradient-to-r from-[#ff3366] to-[#00c2ff] text-white glow">⚡ 起動手順を見る</a>
+      <a href="https://github.com/NagaYu/sovereign-studio" class="px-5 py-3 rounded-xl font-bold text-[14px] border border-[#222936] hover:border-slate-500 transition">ソースを見る</a>
+    </div>
+  </section>
+
+  <section class="pb-16">
+    <div class="grid md:grid-cols-2 gap-4">
+      <img src="screenshots/dashboard_ja.png" class="rounded-xl border border-[#222936] w-full" alt="ダッシュボード（日本語UI）">
+      <img src="screenshots/dashboard_en.png" class="rounded-xl border border-[#222936] w-full" alt="Dashboard (English UI)">
+    </div>
+    <p class="text-center text-[11px] text-slate-600 mt-3">実際に起動した画面のスクリーンショット（JA / EN 切替対応）</p>
+  </section>
+
+  <section class="pb-16 grid md:grid-cols-3 gap-4">
+    <div class="bg-[#12151c] border border-[#222936] rounded-xl p-5">
+      <p class="text-[13px] font-bold text-[#ff3366] mb-1">01 · 完全ローカル動画編集</p>
+      <p class="text-[13px] text-slate-400 leading-relaxed">複数動画の結合・カット・トリミングを moviepy/ffmpeg でローカル実行。ffmpegバイナリも同梱でシステム導入不要。</p>
+    </div>
+    <div class="bg-[#12151c] border border-[#222936] rounded-xl p-5">
+      <p class="text-[13px] font-bold text-[#00c2ff] mb-1">02 · ローカルAIブレイン</p>
+      <p class="text-[13px] text-slate-400 leading-relaxed">指示文から編集構成台本・SNS文章・画像プロンプトをJSON生成。日本語/英語バイリンガル対応、Ollama差し替え可能な設計。</p>
+    </div>
+    <div class="bg-[#12151c] border border-[#222936] rounded-xl p-5">
+      <p class="text-[13px] font-bold text-[#c9a227] mb-1">03 · 字幕 & 画像生成</p>
+      <p class="text-[13px] text-slate-400 leading-relaxed">faster-whisperでローカル文字起こし→字幕焼き込み＋.srt出力。Pillowでテロップ付き投稿画像を自動合成。</p>
+    </div>
+  </section>
+
+  <section class="pb-20">
+    <div class="bg-[#12151c] border border-[#222936] rounded-xl p-6 text-center">
+      <p class="text-[13px] text-slate-400 mb-2">Acquire.com バイヤー様向け</p>
+      <p class="text-[16px] font-semibold text-slate-100 leading-relaxed">
+        「毎月の動画サーバー代とAI課金が0円のまま、コンテンツを無限量産できる、<br class="hidden md:block">
+        全クリエイター必携のローカルファースト資産。」
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="border-t border-[#222936] py-6 text-center text-[11px] text-slate-600">
+  ◆ SOVEREIGN STUDIO — Your studio. Your machine. Your data. Zero cloud. ·
+  <a href="https://github.com/NagaYu/sovereign-studio/blob/main/LICENSE" class="hover:text-slate-400">MIT License</a>
+</footer>
+
+</body>
+</html>

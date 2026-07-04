@@ -7,6 +7,14 @@
 撮影した複数の動画を放り込み、一行の指示を書くだけで、
 **本編動画・縦型ショート・SNS投稿画像・投稿文** を完全ローカルで一括量産する。
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](requirements.txt)
+[![Offline First](https://img.shields.io/badge/cloud%20cost-%C2%A50-brightgreen)](#-acquirecom-バイヤー様向け--投資価値)
+
+**[🌐 デモページ (GitHub Pages)](https://nagayu.github.io/sovereign-studio/)**
+
+<img src="docs/screenshots/dashboard_ja.png" width="49%" alt="SovereignStudio dashboard — Japanese UI"> <img src="docs/screenshots/dashboard_en.png" width="49%" alt="SovereignStudio dashboard — English UI">
+
 </div>
 
 ---
