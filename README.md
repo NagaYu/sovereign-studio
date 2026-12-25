@@ -7,7 +7,6 @@
 撮影した複数の動画を放り込み、一行の指示を書くだけで、
 **本編動画・縦型ショート・SNS投稿画像・投稿文** を完全ローカルで一括量産する。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](requirements.txt)
 [![Offline First](https://img.shields.io/badge/cloud%20cost-%C2%A50-brightgreen)](#-acquirecom-バイヤー様向け--投資価値)
 
@@ -150,3 +149,11 @@ sovereign-studio/
 <div align="center">
 <sub>◆ SOVEREIGN STUDIO — Your studio. Your machine. Your data. Zero cloud.</sub>
 </div>
+
+## License
+
+Proprietary — Copyright (c) 2026 Yuta Nagao, all rights reserved.
+This repository is public for evaluation only; no licence to use, copy,
+modify, or distribute is granted. The project is available for
+acquisition or licensing — contact via
+https://nagayu-portfolio.nagayu.workers.dev/en
